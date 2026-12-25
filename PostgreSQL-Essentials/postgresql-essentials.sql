@@ -1,124 +1,315 @@
 -- =========================================
 -- PostgreSQL Essentials: Data, Keys, Joins
--- Step 1: Basic Data & Keys
+-- Step 2: Joins & Data Relationships
 -- =========================================
 
--- Create Database
-CREATE DATABASE essentials_db;
+
+-- 1. INNER JOIN
+-- Students with their Departments
+
+SELECT
+    s.student_id,
+    s.student_name,
+    s.email,
+    d.department_name
+FROM students s
+INNER JOIN departments d
+ON s.department_id = d.department_id;
 
 
--- Create Departments Table
-CREATE TABLE departments (
-    department_id SERIAL PRIMARY KEY,
-    department_name VARCHAR(100) NOT NULL UNIQUE
-);
+-- 2. LEFT JOIN
+-- Show All Students with Department Information
+
+SELECT
+    s.student_name,
+    d.department_name
+FROM students s
+LEFT JOIN departments d
+ON s.department_id = d.department_id;
 
 
--- Create Students Table
-CREATE TABLE students (
-    student_id SERIAL PRIMARY KEY,
-    student_name VARCHAR(100) NOT NULL,
-    email VARCHAR(100) UNIQUE,
-    age INT CHECK (age >= 18),
-    department_id INT REFERENCES departments(department_id),
-    admission_date DATE DEFAULT CURRENT_DATE
-);
+-- 3. RIGHT JOIN
+-- Show All Departments with Student Information
+
+SELECT
+    s.student_name,
+    d.department_name
+FROM students s
+RIGHT JOIN departments d
+ON s.department_id = d.department_id;
 
 
--- Create Courses Table
-CREATE TABLE courses (
-    course_id SERIAL PRIMARY KEY,
-    course_name VARCHAR(100) NOT NULL,
-    course_code VARCHAR(20) UNIQUE,
-    credits INT CHECK (credits > 0)
-);
+-- 4. FULL OUTER JOIN
+-- Show All Students and Departments
+
+SELECT
+    s.student_name,
+    d.department_name
+FROM students s
+FULL OUTER JOIN departments d
+ON s.department_id = d.department_id;
 
 
--- Create Enrollments Table
-CREATE TABLE enrollments (
-    enrollment_id SERIAL PRIMARY KEY,
-    student_id INT REFERENCES students(student_id),
-    course_id INT REFERENCES courses(course_id),
-    enrollment_date DATE DEFAULT CURRENT_DATE,
-    UNIQUE (student_id, course_id)
-);
+-- 5. INNER JOIN with Enrollments
+-- Find Students and Their Enrolled Courses
+
+SELECT
+    s.student_id,
+    s.student_name,
+    c.course_name,
+    e.enrollment_date
+FROM enrollments e
+INNER JOIN students s
+ON e.student_id = s.student_id
+INNER JOIN courses c
+ON e.course_id = c.course_id;
 
 
--- Insert Departments
-INSERT INTO departments (department_name)
-VALUES
-('Computer Science'),
-('Electrical'),
-('Civil'),
-('Mechanical');
+-- 6. Multiple Table JOIN
+-- Show Complete Student Information
+
+SELECT
+    s.student_id,
+    s.student_name,
+    s.email,
+    d.department_name,
+    c.course_name,
+    c.credits,
+    e.enrollment_date
+FROM enrollments e
+JOIN students s
+ON e.student_id = s.student_id
+JOIN departments d
+ON s.department_id = d.department_id
+JOIN courses c
+ON e.course_id = c.course_id;
 
 
--- Insert Students
-INSERT INTO students (
-    student_name, email, age, department_id
-)
-VALUES
-('Rahim', 'rahim@gmail.com', 22, 1),
-('Karim', 'karim@gmail.com', 23, 1),
-('Nila', 'nila@gmail.com', 21, 2),
-('Sadia', 'sadia@gmail.com', 24, 3),
-('Hasan', 'hasan@gmail.com', 22, 2);
+-- 7. WHERE with JOIN
+-- Find Students from Computer Science Department
+
+SELECT
+    s.student_name,
+    d.department_name
+FROM students s
+JOIN departments d
+ON s.department_id = d.department_id
+WHERE d.department_name = 'Computer Science';
 
 
--- Insert Courses
-INSERT INTO courses (
-    course_name, course_code, credits
-)
-VALUES
-('Database Management', 'DB101', 3),
-('Programming Fundamentals', 'CS102', 4),
-('Computer Networks', 'CN103', 3),
-('Electrical Circuits', 'EC104', 4),
-('Data Structures', 'DS105', 3);
+-- 8. Find Students Enrolled in a Specific Course
+
+SELECT
+    s.student_name,
+    c.course_name
+FROM enrollments e
+JOIN students s
+ON e.student_id = s.student_id
+JOIN courses c
+ON e.course_id = c.course_id
+WHERE c.course_name = 'Database Management';
 
 
--- Insert Enrollments
-INSERT INTO enrollments (student_id, course_id)
-VALUES
-(1, 1),
-(1, 2),
-(2, 1),
-(2, 3),
-(3, 4),
-(3, 5),
-(4, 2),
-(5, 4);
+-- 9. ORDER BY with JOIN
+-- Arrange Students Alphabetically
+
+SELECT
+    s.student_name,
+    d.department_name
+FROM students s
+JOIN departments d
+ON s.department_id = d.department_id
+ORDER BY s.student_name ASC;
 
 
--- View All Tables
-SELECT * FROM departments;
-SELECT * FROM students;
-SELECT * FROM courses;
-SELECT * FROM enrollments;
+-- 10. DISTINCT with JOIN
+-- Find Departments Having Students
+
+SELECT DISTINCT
+    d.department_name
+FROM students s
+JOIN departments d
+ON s.department_id = d.department_id;
 
 
--- Basic SELECT
-SELECT student_name, email
+-- 11. COUNT
+-- Count Total Students
+
+SELECT
+    COUNT(*) AS total_students
 FROM students;
 
 
--- WHERE
-SELECT * FROM students
-WHERE age > 22;
+-- 12. GROUP BY
+-- Count Students in Each Department
+
+SELECT
+    d.department_name,
+    COUNT(s.student_id) AS total_students
+FROM departments d
+LEFT JOIN students s
+ON d.department_id = s.department_id
+GROUP BY d.department_id, d.department_name;
 
 
--- ORDER BY
-SELECT * FROM students
-ORDER BY student_name ASC;
+-- 13. HAVING
+-- Find Departments with More Than One Student
+
+SELECT
+    d.department_name,
+    COUNT(s.student_id) AS total_students
+FROM departments d
+JOIN students s
+ON d.department_id = s.department_id
+GROUP BY d.department_id, d.department_name
+HAVING COUNT(s.student_id) > 1;
 
 
--- UPDATE
-UPDATE students
-SET age = 23
-WHERE student_id = 1;
+-- 14. COUNT Students in Each Course
+
+SELECT
+    c.course_name,
+    COUNT(e.student_id) AS total_students
+FROM courses c
+LEFT JOIN enrollments e
+ON c.course_id = e.course_id
+GROUP BY c.course_id, c.course_name
+ORDER BY total_students DESC;
 
 
--- DELETE
-DELETE FROM enrollments
-WHERE student_id = 5
-AND course_id = 4;
+-- 15. Find Students Without Any Enrollment
+
+SELECT
+    s.student_id,
+    s.student_name
+FROM students s
+LEFT JOIN enrollments e
+ON s.student_id = e.student_id
+WHERE e.enrollment_id IS NULL;
+
+
+-- 16. Find Courses Without Any Students
+
+SELECT
+    c.course_id,
+    c.course_name
+FROM courses c
+LEFT JOIN enrollments e
+ON c.course_id = e.course_id
+WHERE e.enrollment_id IS NULL;
+
+
+-- 17. Find Students Enrolled in Multiple Courses
+
+SELECT
+    s.student_name,
+    COUNT(e.course_id) AS total_courses
+FROM students s
+JOIN enrollments e
+ON s.student_id = e.student_id
+GROUP BY s.student_id, s.student_name
+HAVING COUNT(e.course_id) > 1;
+
+
+-- 18. Calculate Total Credits for Each Student
+
+SELECT
+    s.student_name,
+    SUM(c.credits) AS total_credits
+FROM students s
+JOIN enrollments e
+ON s.student_id = e.student_id
+JOIN courses c
+ON e.course_id = c.course_id
+GROUP BY s.student_id, s.student_name
+ORDER BY total_credits DESC;
+
+
+-- 19. Find Average Course Credits
+
+SELECT
+    AVG(credits) AS average_credits
+FROM courses;
+
+
+-- 20. Find Highest and Lowest Course Credits
+
+SELECT
+    MAX(credits) AS highest_credits,
+    MIN(credits) AS lowest_credits
+FROM courses;
+
+
+-- 21. Find Students by Department and Course
+
+SELECT
+    s.student_name,
+    d.department_name,
+    c.course_name
+FROM enrollments e
+JOIN students s
+ON e.student_id = s.student_id
+JOIN departments d
+ON s.department_id = d.department_id
+JOIN courses c
+ON e.course_id = c.course_id
+WHERE d.department_name = 'Electrical';
+
+
+-- 22. Find Students Enrolled in More Than One Course
+
+SELECT
+    s.student_name,
+    COUNT(c.course_id) AS total_courses,
+    SUM(c.credits) AS total_credits
+FROM students s
+JOIN enrollments e
+ON s.student_id = e.student_id
+JOIN courses c
+ON e.course_id = c.course_id
+GROUP BY s.student_id, s.student_name
+HAVING COUNT(c.course_id) > 1
+ORDER BY total_credits DESC;
+
+
+-- 23. Find Department-wise Course Enrollment
+
+SELECT
+    d.department_name,
+    COUNT(e.enrollment_id) AS total_enrollments
+FROM departments d
+JOIN students s
+ON d.department_id = s.department_id
+JOIN enrollments e
+ON s.student_id = e.student_id
+GROUP BY d.department_id, d.department_name
+ORDER BY total_enrollments DESC;
+
+
+-- 24. Find All Student Enrollment Details
+
+SELECT
+    s.student_id,
+    s.student_name,
+    s.email,
+    c.course_name,
+    c.course_code,
+    c.credits,
+    e.enrollment_date
+FROM students s
+LEFT JOIN enrollments e
+ON s.student_id = e.student_id
+LEFT JOIN courses c
+ON e.course_id = c.course_id
+ORDER BY s.student_id;
+
+
+-- 25. Final Data Verification
+
+SELECT * FROM departments;
+
+SELECT * FROM students;
+
+SELECT * FROM courses;
+
+SELECT * FROM enrollments;
